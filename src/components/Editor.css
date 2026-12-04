@@ -1,0 +1,284 @@
+/* ============================================================
+   Éditeur « cosmos » : carte de verre en 3D qui flotte dans l'espace
+   ============================================================ */
+
+.cosmos-scene {
+    display: flex;
+    justify-content: center;
+    padding: 0 1rem 4rem;
+    perspective: 1400px; /* c'est lui qui donne la profondeur à la carte */
+}
+
+/* La carte flotte doucement, en apesanteur */
+.cosmos-flotte {
+    width: min(960px, 100%);
+    animation: cosmos-flotter 7s ease-in-out infinite;
+}
+
+/* Immobile dès qu'on la survole : plus agréable pour taper, et moins de calculs */
+.cosmos-flotte:hover {
+    animation-play-state: paused;
+}
+
+@keyframes cosmos-flotter {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+/* La carte s'incline (transform écrit par Editor.tsx, une fois par image) */
+.cosmos-carte {
+    position: relative;
+    border-radius: 22px;
+    transition: transform 0.18s ease-out;
+    /* tranche de la plaque (pile d'ombres décalées) + halo coloré : tout est statique,
+       donc dessiné une seule fois */
+    box-shadow:
+        0 1px 0 #3b3f8f,
+        0 2px 0 #343884,
+        0 3px 0 #2d317a,
+        0 4px 0 #262a6c,
+        0 5px 0 #20235f,
+        0 6px 0 #1a1c52,
+        0 34px 60px -12px rgba(0, 0, 0, 0.75),
+        0 0 70px rgba(124, 92, 255, 0.35),
+        0 0 140px rgba(255, 92, 205, 0.18);
+}
+
+/* Liseré néon : un anneau de 2px (masque fixe) dans lequel un dégradé TOURNE.
+   Une rotation est faite par la carte graphique, sans redessiner le dégradé. */
+.cosmos-anneau {
+    position: absolute;
+    inset: -2px;
+    padding: 2px;
+    border-radius: 24px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.cosmos-anneau::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1400px;
+    height: 1400px;
+    background: conic-gradient(#7df9ff, #7c5cff, #ff5ccd, #7df9ff);
+    transform: translate(-50%, -50%) rotate(0deg);
+    animation: cosmos-tourner 8s linear infinite;
+}
+
+@keyframes cosmos-tourner {
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* Plaque de verre sombre (sans flou : un flou par-dessus un canvas animé
+   serait recalculé à chaque image) */
+.cosmos-verre {
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: 22px;
+    background: linear-gradient(160deg, rgba(24, 28, 70, 0.8), rgba(8, 10, 28, 0.88));
+}
+
+/* Reflet de lumière qui suit la souris (déplacé par transform) */
+.cosmos-reflet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.1), transparent 60%);
+    transform: translate(180px, -300px);
+    transition: transform 0.12s ease-out;
+    will-change: transform;
+    pointer-events: none;
+}
+
+/* --- barre de titre --- */
+.cosmos-barre {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.8rem 1.1rem;
+    border-bottom: 1px solid rgba(140, 150, 255, 0.18);
+}
+
+.cosmos-points {
+    display: flex;
+    gap: 0.45rem;
+}
+
+.cosmos-points i {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor;
+}
+.cosmos-points i:nth-child(1) { color: #ff5f7a; }
+.cosmos-points i:nth-child(2) { color: #ffd166; }
+.cosmos-points i:nth-child(3) { color: #5cf2a8; }
+
+.cosmos-nom {
+    flex: 1;
+    font: 600 0.85rem ui-monospace, Consolas, monospace;
+    letter-spacing: 0.08em;
+    color: #aab2ee;
+}
+
+.cosmos-statut {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.7rem;
+    border: 1px solid rgba(125, 249, 255, 0.3);
+    border-radius: 999px;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #7df9ff;
+}
+
+.cosmos-statut::before {
+    content: '';
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+}
+
+.cosmos-statut[data-actif='true'] {
+    color: #ffd166;
+    border-color: rgba(255, 209, 102, 0.4);
+}
+.cosmos-statut[data-actif='true']::before {
+    animation: cosmos-pulser 0.8s ease-in-out infinite;
+}
+
+@keyframes cosmos-pulser {
+    50% { opacity: 0.25; }
+}
+
+/* --- éditeur --- */
+.cosmos-editeur {
+    padding: 0.4rem 0;
+}
+
+/* --- bouton 3D : il s'enfonce quand on clique --- */
+.cosmos-actions {
+    display: flex;
+    padding: 0.4rem 1.1rem 1.1rem;
+}
+
+.cosmos-lancer {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font: inherit;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cosmos-lancer-face {
+    display: block;
+    padding: 0.8rem 1.8rem;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #9a86ff, #5b3df5);
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-shadow: 0 1px 8px rgba(30, 10, 120, 0.6);
+    box-shadow:
+        0 6px 0 #2f1fa8,
+        0 14px 26px rgba(91, 61, 245, 0.55);
+    transition: transform 0.08s ease-out, box-shadow 0.08s ease-out, filter 0.2s;
+}
+
+.cosmos-lancer:hover:not(:disabled) .cosmos-lancer-face {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+}
+
+.cosmos-lancer:active:not(:disabled) .cosmos-lancer-face {
+    transform: translateY(5px);
+    box-shadow:
+        0 1px 0 #2f1fa8,
+        0 4px 10px rgba(91, 61, 245, 0.5);
+}
+
+.cosmos-lancer:focus-visible {
+    outline: none;
+}
+.cosmos-lancer:focus-visible .cosmos-lancer-face {
+    outline: 2px solid #7df9ff;
+    outline-offset: 4px;
+}
+
+.cosmos-lancer:disabled {
+    cursor: wait;
+}
+.cosmos-lancer:disabled .cosmos-lancer-face {
+    filter: saturate(0.6) brightness(0.85);
+    transform: translateY(3px);
+    box-shadow: 0 3px 0 #2f1fa8, 0 8px 16px rgba(91, 61, 245, 0.35);
+}
+
+/* --- console de sortie --- */
+.cosmos-console {
+    margin: 0 1.1rem 1.1rem;
+    min-height: 5.5rem;
+    padding: 1rem 1.2rem;
+    border: 1px solid rgba(125, 249, 255, 0.18);
+    border-radius: 14px;
+    background: rgba(2, 4, 16, 0.65);
+    box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.6);
+}
+
+.cosmos-console pre {
+    margin: 0;
+    font: 15px/1.6 ui-monospace, Consolas, monospace;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.cosmos-sortie {
+    color: #9dffd0;
+    text-shadow: 0 0 12px rgba(80, 255, 170, 0.45);
+}
+
+.cosmos-erreur {
+    color: #ff7a8e;
+    text-shadow: 0 0 12px rgba(255, 70, 100, 0.5);
+}
+
+.cosmos-vide {
+    margin: 0;
+    color: #6b719e;
+    font-style: italic;
+}
+
+/* Mouvement réduit : tout reste stylé, mais immobile */
+@media (prefers-reduced-motion: reduce) {
+    .cosmos-flotte,
+    .cosmos-anneau::before,
+    .cosmos-statut[data-actif='true']::before {
+        animation: none;
+    }
+    .cosmos-carte,
+    .cosmos-reflet,
+    .cosmos-lancer-face {
+        transition: none;
+    }
+}
+
+/* Mode léger : activé automatiquement par Starfield si l'ordinateur peine */
+:root[data-leger] .cosmos-flotte,
+:root[data-leger] .cosmos-anneau::before {
+    animation: none;
+}

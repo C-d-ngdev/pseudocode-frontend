@@ -1,0 +1,97 @@
+/* ============================================================
+   Page « cosmos » : fond spatial, nébuleuse et titre lumineux
+   (importé après index.css, il remplace les styles par défaut de Vite)
+   ============================================================ */
+
+:root {
+    color-scheme: dark;
+}
+
+html,
+body {
+    background: #04050d;
+}
+
+body {
+    margin: 0;
+    color: #d7dcff;
+    font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Nébuleuse : de grandes taches de couleur qui dérivent lentement (derrière les étoiles) */
+body::before {
+    content: '';
+    position: fixed;
+    inset: -20%;
+    z-index: 0;
+    background:
+        radial-gradient(40% 35% at 20% 25%, rgba(110, 70, 255, 0.28), transparent 70%),
+        radial-gradient(35% 30% at 80% 20%, rgba(0, 190, 255, 0.2), transparent 70%),
+        radial-gradient(45% 40% at 65% 85%, rgba(255, 70, 190, 0.18), transparent 70%);
+    animation: cosmos-deriver 40s ease-in-out infinite alternate;
+    will-change: transform;
+    pointer-events: none;
+}
+
+@keyframes cosmos-deriver {
+    from { transform: translate3d(-3%, -2%, 0); }
+    to { transform: translate3d(3%, 2%, 0); }
+}
+
+/* Neutralise la mise en page centrée du gabarit Vite */
+#root {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    text-align: left;
+    display: block;
+    min-height: 100svh;
+}
+
+.cosmos-page {
+    position: relative;
+    z-index: 1; /* au-dessus du canvas d'étoiles */
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 3.5rem;
+    overflow-x: clip;
+}
+
+.cosmos-titre {
+    margin: 0 0 0.5rem;
+    padding: 0 1rem;
+    text-align: center;
+    font-size: clamp(1.9rem, 5vw, 3.4rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    /* le gabarit Vite fige l'interligne à 26px : sans ça le dégradé du texte est coupé */
+    line-height: 1.25;
+    background: linear-gradient(90deg, #7df9ff, #b69cff 45%, #ff7ad9);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(140, 110, 255, 0.55));
+}
+
+.cosmos-sous-titre {
+    margin: 0 0 2.5rem;
+    padding: 0 1rem;
+    text-align: center;
+    font-size: 0.8rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #8f97d6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body::before {
+        animation: none;
+    }
+}
+
+:root[data-leger] body::before {
+    animation: none;
+}
