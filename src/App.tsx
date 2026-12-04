@@ -7,9 +7,9 @@ function App() {
     <>
       <Starfield />
       <main className="cosmos-page">
-        <h1 className="cosmos-titre">Plateforme de Pseudo Code Algo</h1>
-        <p className="cosmos-sous-titre">Écris. Exécute. Explore.</p>
-        <Editor />
+      <h1 className="cosmos-titre">Algo<span className="cosmos-balise">{'</>'}</span>Code</h1>
+      <p className="cosmos-sous-titre">Écris. Exécute. Explore.</p>
+      <Editor />
       </main>
     </>
   )

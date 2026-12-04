@@ -76,6 +76,11 @@ body::before {
     filter: drop-shadow(0 0 18px rgba(140, 110, 255, 0.55));
 }
 
+.cosmos-balise {
+    color: #7df9ff;
+    -webkit-text-fill-color: #7df9ff;
+}
+
 .cosmos-sous-titre {
     margin: 0 0 2.5rem;
     padding: 0 1rem;
