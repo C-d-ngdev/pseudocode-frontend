@@ -1,6 +1,6 @@
 import MonacoEditor, { type BeforeMount } from '@monaco-editor/react'
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { runCode } from '../api/run'
+import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import Terminal from './Terminal'
 import './Editor.css'
 
 // Thème « cosmos » : le fond de Monaco est transparent pour laisser voir les étoiles
@@ -38,11 +38,12 @@ const OPTIONS_EDITEUR = {
     automaticLayout: true,
 } as const
 
+// Une exécution = le code figé au moment du clic + un numéro (changer le numéro relance tout)
+type Execution = { code: string; numero: number }
+
 export default function Editor(){
     const [code , setCode] = useState('DEBUT\n\nFIN')
-    const [loading , setLoading] = useState(false)
-    const [error , setError] = useState('')
-    const [output , setOutput] = useState('')
+    const [execution , setExecution] = useState<Execution | null>(null)
 
     const flotteRef = useRef<HTMLDivElement>(null)
     const carteRef = useRef<HTMLDivElement>(null)
@@ -50,29 +51,14 @@ export default function Editor(){
     const trame = useRef(0)
     const cible = useRef({ rx: 0, ry: 0, gx: 480, gy: 0 })
 
-    async function handleRun(){
-        setLoading(true)
-        setError('')
-        setOutput('')
-
-        try {
-            const result = await runCode(code)
-            if(result.error){
-                setError(result.error)
-            }else{
-                setOutput(result.output ?? '')
-            }
-        } catch (e) {
-            if(e instanceof TypeError){
-                setError('Serveur injoignable !')
-            }else if( e instanceof Error){
-                setError(String(e.message))
-            }
-
-        } finally {
-            setLoading(false)
-        }
+    // Clic sur Exécuter : on ouvre le terminal avec une copie du code actuel
+    function lancer() {
+        setExecution((e) => ({ code, numero: (e?.numero ?? 0) + 1 }))
     }
+    const relancer = useCallback(() => {
+        setExecution((e) => (e ? { ...e, numero: e.numero + 1 } : e))
+    }, [])
+    const fermer = useCallback(() => setExecution(null), [])
 
     // --- effet 3D : la carte s'incline vers la souris ---
     // Pas de variables CSS ici : une variable modifiée sur la carte obligerait le navigateur
@@ -137,8 +123,8 @@ export default function Editor(){
                                 <i /><i /><i />
                             </span>
                             <span className="cosmos-nom">programme.algo</span>
-                            <span className="cosmos-statut" data-actif={loading}>
-                                {loading ? 'Décollage…' : 'En orbite'}
+                            <span className="cosmos-statut" data-actif={execution !== null}>
+                                {execution ? 'En vol…' : 'En orbite'}
                             </span>
                         </header>
 
@@ -158,25 +144,23 @@ export default function Editor(){
                             <button
                                 type="button"
                                 className="cosmos-lancer"
-                                onClick={handleRun}
-                                disabled={loading}
+                                onClick={lancer}
                             >
-                                <span className="cosmos-lancer-face">
-                                    {loading ? 'Exécution...' : '▶ Exécuter'}
-                                </span>
+                                <span className="cosmos-lancer-face">▶ Exécuter</span>
                             </button>
-                        </div>
-
-                        <div className="cosmos-console" aria-live="polite">
-                            {error && <pre className="cosmos-erreur" role="alert">{error}</pre>}
-                            {output && <pre className="cosmos-sortie">{output}</pre>}
-                            {!error && !output && (
-                                <p className="cosmos-vide">La sortie de ton programme apparaîtra ici.</p>
-                            )}
                         </div>
                     </div>
                 </div>
             </div>
+
+            {execution && (
+                <Terminal
+                    key={execution.numero}
+                    code={execution.code}
+                    onClose={fermer}
+                    onRelancer={relancer}
+                />
+            )}
         </div>
     )
 }
